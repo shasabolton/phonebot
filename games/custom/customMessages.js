@@ -238,6 +238,11 @@ class CustomMessagesGame {
         /** Bump on each silence→speak / speak→silence edge so in-flight plays can detect nested speech. */
         this._speechStartEpoch = 0;
         this._speechFinishEpoch = 0;
+        /**
+         * Message whose delay and playback can freeze while the player talks.
+         * Null unless that message set Pause during chat. @type {{ generation: number, msg: CustomMessage, held: boolean, quietSince: number|null }|null}
+         */
+        this._chatHold = null;
         this._firedOnceIds = new Set();
         /** Bumped whenever a trigger plays a message; runs of On end / Repeat from before stop. */
         this._chainEpoch = 0;
@@ -261,9 +266,12 @@ class CustomMessagesGame {
         this._recordChunks = [];
         this._recordStreamOwned = false;
         this._editorDelayInput = null;
+        this._editorPauseInput = null;
         this._editorFaceConstraint = null;
         this._editorTurnLabel = null;
         this._editorDelayLabel = null;
+        this._editorPauseLabel = null;
+        this._editorPauseHint = null;
         this._editorRepeatHint = null;
         /** @type {HTMLElement[]|null} The On end dropdown and its hint. */
         this._editorOnEnd = null;
@@ -297,6 +305,7 @@ class CustomMessagesGame {
         this._speechFinishedPending = false;
         this._speechStartEpoch = 0;
         this._speechFinishEpoch = 0;
+        this._chatHold = null;
         const editGameId = CustomMessagesGame._pendingEditGameId;
         CustomMessagesGame._pendingEditGameId = null;
         this._editOnly = !!editGameId;
@@ -870,6 +879,7 @@ class CustomMessagesGame {
         this._speechStartEpoch = 0;
         this._speechFinishEpoch = 0;
         this._lastSpeechSpeaking = null;
+        this._chatHold = null;
         this._cancelSpeech();
         this._stopRecording(true);
         this._closeEditor();
@@ -926,6 +936,7 @@ class CustomMessagesGame {
                   loop: existing.loop,
                   onEnd: CustomMessagesGame._normalizeOnEnd(existing.onEnd),
                   delaySec: CustomMessagesGame._normalizeDelaySec(existing.delaySec),
+                  pauseChatSec: CustomMessagesGame._normalizeDelaySec(existing.pauseChatSec),
                   constraints: CustomMessagesGame._normalizeConstraints(existing.constraints),
                   text: existing.text || "",
                   speechText: existing.speechText || "",
@@ -945,6 +956,7 @@ class CustomMessagesGame {
                   loop: "once",
                   onEnd: "",
                   delaySec: 0,
+                  pauseChatSec: 0,
                   constraints: CustomMessagesGame._normalizeConstraints(null),
                   text: "",
                   speechText: "",
@@ -1165,6 +1177,7 @@ class CustomMessagesGame {
             loop: msg.loop,
             onEnd: CustomMessagesGame._normalizeOnEnd(msg.onEnd),
             delaySec: CustomMessagesGame._normalizeDelaySec(msg.delaySec),
+            pauseChatSec: CustomMessagesGame._normalizeDelaySec(msg.pauseChatSec),
             constraints,
             text: msg.text || "",
             speechText: msg.speechText || "",
@@ -1215,6 +1228,7 @@ class CustomMessagesGame {
             loop,
             onEnd: CustomMessagesGame._normalizeOnEnd(entry.onEnd),
             delaySec: CustomMessagesGame._normalizeDelaySec(entry.delaySec),
+            pauseChatSec: CustomMessagesGame._normalizeDelaySec(entry.pauseChatSec),
             constraints: CustomMessagesGame._normalizeConstraints(entry.constraints),
             text,
             speechText,
@@ -1236,6 +1250,7 @@ class CustomMessagesGame {
         if (CustomMessagesGame._isTurnAttachment(msg)) {
             msg.clearHistory = false;
             msg.delaySec = 0;
+            msg.pauseChatSec = 0;
             msg.reasoningEffort = CustomMessagesGame._normalizeTurnReasoningEffort(
                 entry.reasoningEffort
             );
@@ -1812,6 +1827,8 @@ class CustomMessagesGame {
             label.textContent = CustomMessagesGame.tileLabel(msg);
             const delaySec = CustomMessagesGame._normalizeDelaySec(msg.delaySec);
             const delayNote = delaySec > 0 ? ` · delay ${delaySec}s` : "";
+            const pauseChatSec = CustomMessagesGame._normalizeDelaySec(msg.pauseChatSec);
+            const pauseNote = pauseChatSec > 0 ? ` · pause chat ${pauseChatSec}s` : "";
             const stage = CustomMessagesGame._playStage(msg);
             const playerTurn = msg.trigger === "playerTurn";
             const sendsPrompt = stage === "prompt" || playerTurn;
@@ -1839,7 +1856,7 @@ class CustomMessagesGame {
                   : "";
             const stageNote =
                 stage === "prompt" ? "instruction" : playerTurn ? `instruction + ${stage}` : stage;
-            label.title = `${stageNote} · ${triggerNote}${delayNote}${cameraNote}${clearNote}${promptNote}${constraintSuffix}${endNote}`;
+            label.title = `${stageNote} · ${triggerNote}${delayNote}${pauseNote}${cameraNote}${clearNote}${promptNote}${constraintSuffix}${endNote}`;
             tile.appendChild(label);
 
             const badgeText = !repeats && CustomMessagesGame._isEnding(onEnd)
@@ -1885,9 +1902,12 @@ class CustomMessagesGame {
         this._editorTrigger = null;
         this._editorLoop = null;
         this._editorDelayInput = null;
+        this._editorPauseInput = null;
         this._editorFaceConstraint = null;
         this._editorTurnLabel = null;
         this._editorDelayLabel = null;
+        this._editorPauseLabel = null;
+        this._editorPauseHint = null;
         this._editorRepeatHint = null;
         this._editorOnEnd = null;
         this._editorStageSync = null;
@@ -2016,6 +2036,31 @@ class CustomMessagesGame {
         });
         delayLabel.appendChild(delayInput);
 
+        const pauseLabel = document.createElement("label");
+        pauseLabel.className = "custom-messages-delay-label";
+        pauseLabel.textContent = "Pause during chat (seconds)";
+        const pauseInput = document.createElement("input");
+        pauseInput.type = "number";
+        pauseInput.className = "custom-messages-delay";
+        pauseInput.min = "0";
+        pauseInput.max = "86400";
+        pauseInput.step = "0.1";
+        pauseInput.inputMode = "decimal";
+        pauseInput.placeholder = "0";
+        pauseInput.value = draft.pauseChatSec > 0 ? String(draft.pauseChatSec) : "0";
+        pauseInput.addEventListener("input", () => {
+            draft.pauseChatSec = CustomMessagesGame._normalizeDelaySec(pauseInput.value);
+        });
+        pauseInput.addEventListener("change", () => {
+            draft.pauseChatSec = CustomMessagesGame._normalizeDelaySec(pauseInput.value);
+            pauseInput.value = String(draft.pauseChatSec);
+        });
+        pauseLabel.appendChild(pauseInput);
+        const pauseHint = document.createElement("p");
+        pauseHint.className = "custom-messages-hint muted custom-messages-end-game-hint";
+        pauseHint.textContent =
+            "0 is off. While someone is talking, a wait already in progress freezes and the line stops. After the character has finished speaking and stayed quiet for this long, the rest of the wait continues and the line plays.";
+
         const constraintsHeading = document.createElement("p");
         constraintsHeading.className = "custom-messages-constraints-heading";
         constraintsHeading.textContent = "Only fire if (optional)";
@@ -2054,6 +2099,8 @@ class CustomMessagesGame {
         options.appendChild(triggerLabel);
         options.appendChild(turnLabel);
         options.appendChild(delayLabel);
+        options.appendChild(pauseLabel);
+        options.appendChild(pauseHint);
         options.appendChild(constraintsHeading);
         options.appendChild(faceConstraintLabel);
         options.appendChild(repeatLabel);
@@ -2104,9 +2151,12 @@ class CustomMessagesGame {
         this._editorTrigger = triggerSelect;
         this._editorLoop = repeatCheck;
         this._editorDelayInput = delayInput;
+        this._editorPauseInput = pauseInput;
         this._editorFaceConstraint = faceConstraintSelect;
         this._editorTurnLabel = turnLabel;
         this._editorDelayLabel = delayLabel;
+        this._editorPauseLabel = pauseLabel;
+        this._editorPauseHint = pauseHint;
         this._editorRepeatHint = repeatHint;
         this._editorOnEnd = [onEndLabel, onEndHint];
         this._editorClearHistory = clearCheck;
@@ -2210,9 +2260,10 @@ class CustomMessagesGame {
                 ? "On the character's reply number"
                 : "On the player's message number";
         }
-        if (this._editorDelayLabel) {
-            this._editorDelayLabel.hidden = CustomMessagesGame._isTurnAttachment(draft);
-        }
+        const attachment = CustomMessagesGame._isTurnAttachment(draft);
+        if (this._editorDelayLabel) this._editorDelayLabel.hidden = attachment;
+        if (this._editorPauseLabel) this._editorPauseLabel.hidden = attachment;
+        if (this._editorPauseHint) this._editorPauseHint.hidden = attachment;
         if (this._editorRepeatHint) {
             this._editorRepeatHint.textContent = reply
                 ? "Plays after every Nth reply the character speaks instead of only reply N."
@@ -3025,6 +3076,7 @@ class CustomMessagesGame {
             loop: draft.loop === "repeat" ? "repeat" : "once",
             onEnd: CustomMessagesGame._normalizeOnEnd(draft.onEnd),
             delaySec: attachment ? 0 : CustomMessagesGame._normalizeDelaySec(draft.delaySec),
+            pauseChatSec: attachment ? 0 : CustomMessagesGame._normalizeDelaySec(draft.pauseChatSec),
             constraints: CustomMessagesGame._normalizeConstraints(draft.constraints),
             text: String(draft.text || ""),
             speechText: String(draft.speechText || ""),
@@ -3150,7 +3202,7 @@ class CustomMessagesGame {
 
     async _onFaceTick(generation) {
         if (!this._isActive(generation) || this._audioBusy || this._isPaused()) return;
-        if (this._endPending) return;
+        if (this._endPending || this._chatHold?.held) return;
         const facePresent = this._isFacePresent();
         const now = Date.now();
 
@@ -3237,6 +3289,12 @@ class CustomMessagesGame {
     async _onSpeechTick(generation) {
         if (!this._isActive(generation) || this._endPending || this._isPaused()) return;
         const speaking = this._isSpeechSpeaking();
+        if (this._chatHold?.held) {
+            // A reply ending while a pitch is frozen must not start another message.
+            this._lastSpeechSpeaking = speaking;
+            this._speechFinishedPending = false;
+            return;
+        }
 
         if (this._lastSpeechSpeaking === null) {
             this._lastSpeechSpeaking = speaking;
@@ -3447,35 +3505,153 @@ class CustomMessagesGame {
         }
 
         const stage = CustomMessagesGame._playStage(msg);
-        const delayMs = CustomMessagesGame._normalizeDelaySec(msg.delaySec) * 1000;
-        // Photo prompts own the delay as the on-camera countdown timer.
-        const cameraOwnsDelay = stage === "prompt" && !!msg.sendCamera;
-        if (delayMs > 0 && !cameraOwnsDelay) {
-            const delayed = await this._sleep(delayMs, generation);
-            if (!delayed) return false;
+        const pauseSec = duringTurn ? 0 : CustomMessagesGame._normalizeDelaySec(msg.pauseChatSec);
+        const canPause = pauseSec > 0;
+        if (canPause) {
+            this._chatHold = { generation, msg, held: false, quietSince: null };
+            if (this._conversationBusy()) this.holdForChat();
         }
-        // Re-check after delay — face / active game may have changed.
-        if (!wanted()) return false;
-
-        onStart?.();
-        this._audioBusy = true;
         try {
-            // Live prompts clear it themselves, just before they are sent.
-            if (msg.clearHistory && stage !== "prompt") this._clearChatHistory();
-            if (recordTurn && (stage === "audio" || stage === "text")) this._recordSpokenTurn(msg);
-            if (stage === "audio") {
-                await this._playAudio(msg, generation);
-            } else if (stage === "text") {
-                await this._playText(msg, generation);
-            } else if (stage === "prompt") {
-                await this._playPrompt(msg, generation);
+            const delayMs = CustomMessagesGame._normalizeDelaySec(msg.delaySec) * 1000;
+            // Photo prompts own the delay as the on-camera countdown timer.
+            const cameraOwnsDelay = stage === "prompt" && !!msg.sendCamera;
+            if (delayMs > 0 && !cameraOwnsDelay) {
+                const delayed = canPause
+                    ? await this._waitPausableDelay(delayMs, generation, stillWanted)
+                    : await this._sleep(delayMs, generation);
+                if (!delayed) return false;
+            }
+            // Re-check after delay — face / active game may have changed.
+            if (!wanted()) return false;
+
+            onStart?.();
+            let announce = !!recordTurn;
+            for (;;) {
+                if (canPause && this._chatHeld(msg)) {
+                    const resumed = await this._waitChatQuiet(generation, stillWanted);
+                    if (!resumed || !wanted()) return false;
+                }
+                this._audioBusy = true;
+                try {
+                    // Live prompts clear it themselves, just before they are sent.
+                    if (announce && msg.clearHistory && stage !== "prompt") this._clearChatHistory();
+                    if (announce && (stage === "audio" || stage === "text")) this._recordSpokenTurn(msg);
+                    announce = false;
+                    if (stage === "audio") {
+                        await this._playAudio(msg, generation);
+                    } else if (stage === "text") {
+                        await this._playText(msg, generation);
+                    } else if (stage === "prompt") {
+                        await this._playPrompt(msg, generation);
+                    }
+                } finally {
+                    this._audioBusy = false;
+                }
+                if (!(canPause && this._chatHeld(msg))) break;
             }
         } finally {
-            this._audioBusy = false;
+            if (this._chatHold?.msg === msg) this._chatHold = null;
         }
 
         // Plays above resolve only once audio / TTS / the prompt's spoken reply has finished.
         return this._isActive(generation);
+    }
+
+    /**
+     * The player started talking, or a typed message is going out. Freeze the message that
+     * opted in with Pause during chat, and stop it if it is already playing.
+     */
+    holdForChat() {
+        const hold = this._chatHold;
+        if (!hold || hold.generation !== this._generation) return;
+        if (CustomMessagesGame._normalizeDelaySec(hold.msg.pauseChatSec) <= 0) return;
+        hold.quietSince = null;
+        if (hold.held) return;
+        hold.held = true;
+        this._cancelSpeech();
+    }
+
+    /** @param {CustomMessage} msg */
+    _chatHeld(msg) {
+        return !!(this._chatHold?.held && this._chatHold.msg === msg);
+    }
+
+    /**
+     * True while a live turn is open: the mic, a send, or the character's reply.
+     * A pitch clip does not count — that is what chat pauses.
+     */
+    _conversationBusy() {
+        const agent = this._getAgent();
+        if (!agent) return false;
+        if (agent._pttRecording || agent._pttStarting || agent._pttFinishing) return true;
+        if (agent._sendInProgress || agent._conversationListenRunning || agent._telnyxTurn) return true;
+        const state = String(agent._pttState || "");
+        return (
+            state === "listening" ||
+            state === "starting" ||
+            state === "processing" ||
+            state === "thinking" ||
+            state === "talking"
+        );
+    }
+
+    /**
+     * Runs out `ms`, frozen whenever chat holds this message. Resolves false if the game or
+     * this run stops. The waited time keeps what had already elapsed.
+     * @param {number} ms
+     * @param {number} generation
+     * @param {(() => boolean)|null} stillWanted
+     */
+    async _waitPausableDelay(ms, generation, stillWanted) {
+        const live = () => this._isActive(generation) && (!stillWanted || stillWanted());
+        let left = ms;
+        while (left > 0) {
+            if (!live()) return false;
+            if (this._chatHold?.held) {
+                const ok = await this._waitChatQuiet(generation, stillWanted);
+                if (!ok || !live()) return false;
+                continue;
+            }
+            if (this._conversationBusy()) {
+                this.holdForChat();
+                continue;
+            }
+            const slice = Math.min(left, 100);
+            const started = Date.now();
+            if (!(await this._sleep(slice, generation))) return false;
+            if (!live()) return false;
+            const elapsed = Math.min(slice, Date.now() - started);
+            if (this._chatHold?.held) left -= elapsed;
+            else left -= slice;
+        }
+        return true;
+    }
+
+    /**
+     * Waits until the character has been quiet, and nobody is in a turn, for this message's
+     * Pause during chat. The clock starts again each time the character stops speaking.
+     * @param {number} generation
+     * @param {(() => boolean)|null} stillWanted
+     */
+    async _waitChatQuiet(generation, stillWanted) {
+        const hold = this._chatHold;
+        if (!hold) return false;
+        const pauseMs = CustomMessagesGame._normalizeDelaySec(hold.msg.pauseChatSec) * 1000;
+        const live = () => this._isActive(generation) && (!stillWanted || stillWanted());
+        hold.quietSince = null;
+        while (live()) {
+            const speaking = this._isSpeechSpeaking();
+            const busy = speaking || this._conversationBusy();
+            if (busy) hold.quietSince = null;
+            else if (hold.quietSince == null) hold.quietSince = Date.now();
+            if (!busy && hold.quietSince != null && Date.now() - hold.quietSince >= pauseMs) {
+                hold.held = false;
+                hold.quietSince = null;
+                return true;
+            }
+            if (!(await this._sleep(100, generation))) return false;
+        }
+        return false;
     }
 
     // —— Player turns ————————————————————————————————————————————————
@@ -3511,6 +3687,7 @@ class CustomMessagesGame {
                 finish: () => {}
             };
         }
+        this.holdForChat();
         this._playerTurn += 1;
         const turn = this._playerTurn;
         const due = this.messages.filter(
@@ -3697,6 +3874,7 @@ class CustomMessagesGame {
             ["Repeat", msg.loop === "repeat" ? "Yes" : "No"],
             ["After it ends", this._onEndLabel(msg.onEnd)],
             ["Delay", `${delaySec}s`],
+            ["Pause during chat", `${CustomMessagesGame._normalizeDelaySec(msg.pauseChatSec)}s`],
             ["Constraints", constraints],
             ["Active game", this._activeGameName || "(none)"]
         ];
@@ -3768,6 +3946,7 @@ class CustomMessagesGame {
     }
 
     async _playAudio(msg, generation) {
+        if (this._chatHeld(msg)) return this._isActive(generation);
         const url = CustomMessagesGame._normalizeAudioUrl(msg.audioUrl);
         const telnyxUrl = this._getAgent()?.telnyxSelected?.()
             ? CustomMessagesGame._normalizeAudioUrl(msg.telnyxAudioUrl)
@@ -3811,8 +3990,9 @@ class CustomMessagesGame {
                 console.warn("Custom audio URL fetch failed; playing without mouth sync:", err);
             }
             msg._urlFetch = { src: url, blob };
-            if (!this._isActive(generation)) return;
+            if (!this._isActive(generation) || this._chatHeld(msg)) return;
         }
+        if (this._chatHeld(msg)) return;
         const blob = msg._urlFetch.blob;
         if (!blob && fallbackUrl) {
             await this._playAudioUrl(msg, fallbackUrl, generation);
@@ -3874,6 +4054,7 @@ class CustomMessagesGame {
     }
 
     async _playText(msg, generation) {
+        if (this._chatHeld(msg)) return this._isActive(generation);
         const text = CustomMessagesGame._speechText(msg);
         if (!text) return;
         const agent = this._getAgent();
@@ -3932,6 +4113,7 @@ class CustomMessagesGame {
     }
 
     async _playPrompt(msg, generation) {
+        if (this._chatHeld(msg)) return this._isActive(generation);
         const text = CustomMessagesGame._composePromptText(msg.text, msg.maxWords);
         const reasoningEffort = CustomMessagesGame._normalizeReasoningEffort(msg.reasoningEffort);
         const sendCamera = !!msg.sendCamera;
@@ -3992,6 +4174,8 @@ class CustomMessagesGame {
  *   "end:next" / "end:<game id>" end the game and go to the home game, no game, the character's
  *   next game or that game.
  * @property {number} delaySec
+ * @property {number} pauseChatSec Seconds of quiet after the character finishes speaking before a
+ *   wait frozen by chat continues. 0 leaves the message running through conversation.
  * @property {CustomMessageConstraints} constraints
  * @property {string} text The prompt, or on Player turn the instruction; may be empty.
  * @property {string} speechText Words to speak, generated from the prompt or typed; may be empty.

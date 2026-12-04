@@ -1105,7 +1105,7 @@ class App {
                         title: 'When do messages play?',
                         body: [
                             'Each message has a trigger: when the game loads, when a face is seen or lost, when speech finishes, after another message, or after the player or the character has spoken a set number of times.',
-                            'A delay waits that many seconds before it runs. Under "Only fire if", you can require a user’s face to be present or absent in the camera.',
+                            'A delay waits that many seconds before it runs. Pause during chat, when it is not 0, freezes that wait and stops the line while someone is talking, then continues it after the character has been quiet for that many seconds. Under "Only fire if", you can require a user’s face to be present or absent in the camera.',
                             'After it ends, the game can wait for the next trigger, play another message, or leave the game.'
                         ]
                     },

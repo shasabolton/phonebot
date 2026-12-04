@@ -3028,6 +3028,12 @@ class AgentInterface {
         btn.classList.toggle("is-busy", p === "processing" || p === "thinking" || p === "talking");
     }
 
+    /** Pause a custom-game line that opted in, so live chat can take over. */
+    _holdGameForChat() {
+        const game = this.robot?._localGame;
+        if (typeof game?.holdForChat === "function") game.holdForChat();
+    }
+
     _armConversationPtt() {
         if (!this._usesPttInput() || !this._agentEnabled) {
             this._clearPttOverlay();
@@ -3095,6 +3101,7 @@ class AgentInterface {
         if (!this._pttCanInteract() && !this._pttWaitResolve) return;
         this._pttStarting = true;
         try {
+            this._holdGameForChat();
             if (this._usesTelnyxStreamTurn()) await this._startTelnyxStreamTurn();
             else await this._startPttRecording();
         } catch (err) {
