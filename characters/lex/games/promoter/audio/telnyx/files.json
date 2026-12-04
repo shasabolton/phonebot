@@ -1,0 +1,57 @@
+{
+  "voice": "azure.en-US-Jasper:MAI-Voice-2",
+  "files": [
+    {
+      "file": "promoter-01.mp3",
+      "text": "Roll up, roll up. Step right up. Contraptions for sale. Mechanical marvels, curious contrivances, and things that probably shouldn't move but do."
+    },
+    {
+      "file": "promoter-02.mp3",
+      "text": "Welcome to our shop of mechanical curiosities. We have magic tricks, automatons, mechanical games and puzzle boxes. I'm one of the curiosities myself. Please don't feed me after midnight."
+    },
+    {
+      "file": "promoter-03.mp3",
+      "text": "See that fellow standing over there? That's my maker. I call him my master, but he prefers the term employer. Ask him for a magic trick. He'll be delighted to show you one!"
+    },
+    {
+      "file": "promoter-04.mp3",
+      "text": "You can buy our contraptions ready-made, or get a kit and build one yourself. That's right! We let you take them home and make a mess of them. Don't worry, instructions are included."
+    },
+    {
+      "file": "promoter-05.mp3",
+      "text": "Think you're good at puzzles? Why not try opening one of our puzzle boxes? There's something hidden inside. I know what it is, but I'm not telling!"
+    },
+    {
+      "file": "promoter-06.mp3",
+      "text": "Fancy yourself a racing driver? Test your reflexes on our miniature arcade driving game. No licence required! No speeding fines! And considerably less dangerous than the real thing."
+    },
+    {
+      "file": "promoter-07.mp3",
+      "text": "Here's something rather clever. A mechanical calculator that adds and subtracts using nothing but gears! This is how calculations were done before electronics. Imagine doing your taxes with one of these!"
+    },
+    {
+      "file": "promoter-08.mp3",
+      "text": "And guess what? You can even make one of me! I'm a talking animatronic head. I can play recorded messages, or have a real conversation with you. Just lean in close until you see the word LISTENING above my head. Go on, say hello! I promise I'm quite harmless. Mostly."
+    },
+    {
+      "file": "promoter-09.mp3",
+      "text": "Excuse me! Yes, you! I've noticed you looking. Don't be shy. I'm looking right back!"
+    },
+    {
+      "file": "promoter-10.mp3",
+      "text": "Psst! Over here! I've got something to show you. Well, actually, several things. I'm surrounded by them."
+    },
+    {
+      "file": "promoter-11.mp3",
+      "text": "I'm not just a pretty face, you know. I'm a highly sophisticated piece of mechanical engineering. Well, moderately sophisticated. But definitely a pretty face."
+    },
+    {
+      "file": "promoter-12.mp3",
+      "text": "I challenge you to find something in this shop that doesn't have a moving part. Just please don't break anything that is meant to stay put."
+    },
+    {
+      "file": "promoter-13.mp3",
+      "text": "Come on in and have a play! Everything here is designed to be picked up, tried out and fiddled with. That's what we're here for. Well, that and making sales. Apparently."
+    }
+  ]
+}
