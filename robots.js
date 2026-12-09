@@ -113,6 +113,7 @@ window.ROBOTS_DATA = {
                 steps: [
                     {
                         text: "Pair with your robot",
+                        note: "(if your robot is not showing up press reset on its controller)",
                         button: "Pair",
                         cancelButton: "Cancel",
                         action: "bluetoothPair",

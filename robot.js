@@ -58,6 +58,7 @@ class Robot {
                 ? options.resolveStartFlowStepText
                 : null;
         this._startFlowOverlay = null;
+        this._startFlowNoteEl = null;
         this._startFlowStep = 0;
         this._startFlowBusy = false;
         this._startFlowBrowserSwitchWired = false;
@@ -1445,6 +1446,9 @@ class Robot {
         card.className = "robot-start-flow-card";
         const textEl = document.createElement("p");
         textEl.className = "robot-start-flow-text";
+        const noteEl = document.createElement("p");
+        noteEl.className = "robot-start-flow-note";
+        noteEl.hidden = true;
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "robot-start-flow-btn";
@@ -1460,6 +1464,7 @@ class Robot {
         });
 
         card.appendChild(textEl);
+        card.appendChild(noteEl);
         card.appendChild(btn);
         card.appendChild(cancelBtn);
         overlay.appendChild(card);
@@ -1467,6 +1472,7 @@ class Robot {
 
         this._startFlowOverlay = overlay;
         this._startFlowTextEl = textEl;
+        this._startFlowNoteEl = noteEl;
         this._startFlowBtn = btn;
         this._startFlowCancelBtn = cancelBtn;
         this._moveToNextApplicableStartFlowStep(0);
@@ -1528,6 +1534,11 @@ class Robot {
             this._startFlowTextEl.textContent = text;
             this._startFlowTextEl.classList.remove("robot-start-flow-text--browser-switch");
         }
+        const note = String(step.note || "").trim();
+        if (this._startFlowNoteEl) {
+            this._startFlowNoteEl.textContent = note;
+            this._startFlowNoteEl.hidden = !note;
+        }
         if (this._startFlowBtn) {
             this._startFlowBtn.textContent = label;
             this._startFlowBtn.disabled = false;
@@ -1572,6 +1583,7 @@ class Robot {
                 : "<span class='error'>" + msg + "</span>";
         this._startFlowTextEl.innerHTML = html;
         this._startFlowTextEl.classList.add("robot-start-flow-text--browser-switch");
+        if (this._startFlowNoteEl) this._startFlowNoteEl.hidden = true;
         if (this._startFlowBtn) this._startFlowBtn.hidden = true;
         if (this._startFlowCancelBtn) {
             this._startFlowCancelBtn.hidden = false;
@@ -1692,6 +1704,7 @@ class Robot {
         }
         this._startFlowOverlay = null;
         this._startFlowTextEl = null;
+        this._startFlowNoteEl = null;
         this._startFlowBtn = null;
         this._startFlowCancelBtn = null;
         this._startFlowBusy = false;

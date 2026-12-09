@@ -423,9 +423,8 @@ class App {
             return false;
         }
 
-        this._showStartFlowBrowserSwitch(
-            "Bluetooth pairing failed. Open this app in a supported browser."
-        );
+        // Cancel, robot off, or a GATT error: stay on the pair step.
+        // The change-browser panel is only for browsers that cannot open the picker.
         return false;
     }
 
