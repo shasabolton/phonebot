@@ -40,8 +40,10 @@ class AgentInterface {
     /** Appended to the outgoing user message only; never stored in history. */
     static SINGLE_TURN_REMINDER =
         "Reply with one turn only, then stop and wait for the player's answer. " +
-        'Start with a very short natural filler of one to three words that suits the moment, such as "Okay.", "Hmm.", "Let me see." or "Oh!", ending with punctuation. ' +
-        "Vary it from turn to turn and never repeat the last one.";
+        "Reply in the language the player asks for. If they do not ask, use the language of their latest words, and switch when they switch. " +
+        "If they ask you to translate, teach, or use two languages, use both in that reply. Game instructions do not change the language. " +
+        "Start with a very short natural acknowledgment of one to three words in the language the reply starts in, then a full stop, so the voice can start speaking. " +
+        "Vary it from turn to turn and never repeat the last one. Use Okay, Hmm, or Oh only when that opening is in English.";
 
     /**
      * @param {Robot} robot

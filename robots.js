@@ -336,7 +336,12 @@ window.ROBOTS_DATA = {
                         // Chat models come from the Worker's self-maintaining shortlist
                         // (scripts/updateTelnyxChatModels.mjs); this list is used only if it can't be loaded.
                         preferredChatModels: ["google/gemma-4-26B-A4B-it"],
-                        preferredStreamingTranscription: ["deepgram|deepgram/nova-3"],
+                        // These detect the spoken language with no language parameter. Nova-3 stays English unless one is sent.
+                        preferredStreamingTranscription: [
+                            "deepgram|deepgram/flux-multi",
+                            "soniox|soniox/stt-rt-v6",
+                            "reson8|reson8/turns"
+                        ],
                         // Stand-ins when a character's voice isn't available, matched by gender.
                         preferredVoices: ["Telnyx.KokoroTTS.am_adam"],
                         transcriptionModel: "openai/whisper-large-v3-turbo",
