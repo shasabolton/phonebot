@@ -601,19 +601,6 @@
       gap: 6px;
       touch-action: none;
     }
-    .joysticks-stick-label {
-      flex: 0 0 auto;
-      margin: 0;
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: #fff;
-    }
-    .joysticks-stick-hint {
-      flex: 0 0 auto;
-      margin: 0;
-      font-size: 0.75rem;
-      color: #888;
-    }
     .joysticks-pad-slot {
       flex: 1 1 auto;
       min-width: 0;
@@ -629,8 +616,8 @@
       position: relative;
       width: min(100cqw, 100cqh);
       aspect-ratio: 1;
-      border-radius: 50%;
-      background: radial-gradient(circle at 50% 45%, #242424 0%, #141414 72%, #0c0c0c 100%);
+      border-radius: 8px;
+      background: #161616;
       border: 2px solid #3a3a3a;
       box-sizing: border-box;
       touch-action: none;
@@ -643,6 +630,7 @@
     .joysticks-pad::after {
       content: "";
       position: absolute;
+      z-index: 0;
       background: #333;
       pointer-events: none;
     }
@@ -666,6 +654,7 @@
       top: 50%;
       width: 28%;
       height: 28%;
+      z-index: 1;
       border-radius: 50%;
       background: #ececec;
       border: 2px solid #fff;

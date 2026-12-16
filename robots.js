@@ -133,7 +133,7 @@ window.ROBOTS_DATA = {
             },
             bodyPlan: "A face with one servo for mouth, one for eye yaw, and one for eyebrows",
             controlPlan:
-                "Eyes track BlazeFace/MoveNet nose x ~70% of the time; otherwise random glances with held positions. Eyebrows use the same random hold/jitter mix (no nose tracking). Starts with no game selected (plain hold-to-talk chat). Games come from the active character (characters/<id>/games/) plus built-in Parrot, Simon Says, and Joysticks. Joysticks: top stick x eyes / y brows, bottom stick y mouth; release returns a stick home. Lean in to speak on conversation games. Groq Orpheus or Gemini TTS / Mp3 → audioPlayer → audioMouthFilter → mouth servo.",
+                "Eyes track BlazeFace/MoveNet nose x ~70% of the time; otherwise random glances with held positions. Eyebrows use the same random hold/jitter mix (no nose tracking). Starts with no game selected (plain hold-to-talk chat). Games come from the active character (characters/<id>/games/) plus built-in Parrot, Simon Says, and Joysticks. Joysticks: top stick x eyes / y brows, bottom stick y mouth; eyes and brows recenter on release, and the mouth returns to the top so it shuts. Lean in to speak on conversation games. Groq Orpheus or Gemini TTS / Mp3 → audioPlayer → audioMouthFilter → mouth servo.",
             actuators: [
                 {
                     type: "servo",

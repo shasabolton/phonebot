@@ -1,7 +1,9 @@
 /**
- * Joysticks — two sticks on the talking-head dashboard.
+ * Joysticks — two square sticks on the talking-head dashboard.
  * Top stick: x eyes, y brows. Bottom stick: y mouth.
- * Releasing a finger returns that stick to center. Both sticks can be held at once.
+ * Each axis runs the servo's full min–max, and the servo direction is opposite the knob.
+ * Eyes and brows return to center on release. The mouth returns to the top, which shuts it.
+ * Both sticks can be held at once.
  */
 class JoysticksGame {
     /**
@@ -11,7 +13,7 @@ class JoysticksGame {
         this.robot = robot;
         /** @type {{ entry: { mix: Function }, mix: Function }[]} */
         this._savedMixes = [];
-        this._axes = { eyes: 0, brows: 0, mouth: 0 };
+        this._axes = { eyes: 0, brows: 0, mouth: 1 };
         this._board = null;
         /** @type {JoystickPad[]} */
         this._pads = [];
@@ -19,6 +21,7 @@ class JoysticksGame {
 
     start() {
         this.stop();
+        this._axes.mouth = 1;
         this._installMixes();
         this._applyServos();
         this._mount();
@@ -50,12 +53,13 @@ class JoysticksGame {
     }
 
     /**
-     * Center is the servo home. Positive is toward max, negative toward min.
+     * Knob up / right is positive. The servo sign is flipped so the face moves with the stick.
+     * -1 is min microseconds, +1 is max. 0 is the servo home.
      * @param {object} servo
      * @param {number} norm -1..1
      */
     _usFor(servo, norm) {
-        const n = Math.max(-1, Math.min(1, Number(norm) || 0));
+        const n = -Math.max(-1, Math.min(1, Number(norm) || 0));
         const min = Number(servo.minMicroseconds);
         const max = Number(servo.maxMicroseconds);
         const home = Number(servo.homeMicroseconds);
@@ -115,7 +119,6 @@ class JoysticksGame {
 
         const face = new JoystickPad({
             label: "Eyes and brows",
-            hint: "x eyes · y brows",
             onChange: ({ nx, ny }) => {
                 this._axes.eyes = nx;
                 this._axes.brows = ny;
@@ -124,7 +127,8 @@ class JoysticksGame {
         });
         const mouth = new JoystickPad({
             label: "Mouth",
-            hint: "y mouth",
+            // Top of the pad is the shut mouth. Center would leave it half open.
+            release: { nx: 0, ny: 1 },
             onChange: ({ ny }) => {
                 this._axes.mouth = ny;
                 this._applyServos();
@@ -151,28 +155,29 @@ class JoysticksGame {
 /** One stick. Its own pointer id so a second finger can drive the other stick. */
 class JoystickPad {
     /**
-     * @param {{ label: string, hint: string, onChange: (axes: { nx: number, ny: number }) => void }} config
+     * @param {{ label: string, release?: { nx: number, ny: number }, onChange: (axes: { nx: number, ny: number }) => void }} config
      */
     constructor(config) {
         this._onChange = config.onChange;
         this._pointerId = null;
-        this._nx = 0;
-        this._ny = 0;
-        this.el = this._build(config.label, config.hint);
+        this._releaseNx = Number(config.release?.nx) || 0;
+        this._releaseNy = Number(config.release?.ny) || 0;
+        this._nx = this._releaseNx;
+        this._ny = this._releaseNy;
+        this.el = this._build(config.label);
+        this._set(this._releaseNx, this._releaseNy);
     }
 
     destroy() {
+        this._resize?.disconnect();
+        this._resize = null;
         this._pointerId = null;
         this._onChange = () => {};
     }
 
-    _build(label, hint) {
+    _build(label) {
         const wrap = document.createElement("div");
         wrap.className = "joysticks-stick";
-
-        const title = document.createElement("p");
-        title.className = "joysticks-stick-label";
-        title.textContent = label;
 
         const slot = document.createElement("div");
         slot.className = "joysticks-pad-slot";
@@ -191,13 +196,11 @@ class JoystickPad {
         pad.appendChild(knob);
         slot.appendChild(pad);
 
-        const note = document.createElement("p");
-        note.className = "joysticks-stick-hint";
-        note.textContent = hint;
-
-        wrap.append(title, slot, note);
+        wrap.append(slot);
         this._pad = pad;
         this._knob = knob;
+        this._resize = new ResizeObserver(() => this._placeKnob());
+        this._resize.observe(pad);
 
         pad.addEventListener("pointerdown", (event) => this._onPointerDown(event));
         pad.addEventListener("pointermove", (event) => this._onPointerMove(event));
@@ -216,26 +219,31 @@ class JoystickPad {
         return size > 0 ? size / 2 : 24;
     }
 
+    /** Usable travel on each axis. The knob stays inside the square and each axis still reaches ±1. */
+    _limits() {
+        const rect = this._pad.getBoundingClientRect();
+        const knob = this._knobRadius();
+        return {
+            maxX: Math.max(1, rect.width / 2 - knob),
+            maxY: Math.max(1, rect.height / 2 - knob)
+        };
+    }
+
     _normFromEvent(event) {
         const rect = this._pad.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const max = Math.max(1, Math.min(rect.width, rect.height) / 2 - this._knobRadius());
-        let nx = (event.clientX - cx) / max;
-        let ny = -(event.clientY - cy) / max;
-        const len = Math.hypot(nx, ny);
-        if (len > 1) {
-            nx /= len;
-            ny /= len;
-        }
-        return { nx, ny };
+        const { maxX, maxY } = this._limits();
+        const nx = (event.clientX - (rect.left + rect.width / 2)) / maxX;
+        const ny = -(event.clientY - (rect.top + rect.height / 2)) / maxY;
+        return {
+            nx: Math.max(-1, Math.min(1, nx)),
+            ny: Math.max(-1, Math.min(1, ny))
+        };
     }
 
     _placeKnob() {
-        const rect = this._pad.getBoundingClientRect();
-        const max = Math.max(0, Math.min(rect.width, rect.height) / 2 - this._knobRadius());
-        const px = this._nx * max;
-        const py = -this._ny * max;
+        const { maxX, maxY } = this._limits();
+        const px = this._nx * maxX;
+        const py = -this._ny * maxY;
         this._knob.style.transform = `translate(calc(-50% + ${px}px), calc(-50% + ${py}px))`;
         this._pad.setAttribute("aria-valuenow", this._ny.toFixed(2));
     }
@@ -273,11 +281,13 @@ class JoystickPad {
         this._release();
     }
 
-    /** Lift snaps this stick home. The other stick keeps its own finger. */
+    /** Lift snaps this stick to its rest point. The other stick keeps its own finger. */
     _release() {
         const id = this._pointerId;
         this._pointerId = null;
-        if (this._nx !== 0 || this._ny !== 0) this._set(0, 0);
+        if (this._nx !== this._releaseNx || this._ny !== this._releaseNy) {
+            this._set(this._releaseNx, this._releaseNy);
+        }
         if (id != null) {
             try {
                 this._pad.releasePointerCapture(id);
