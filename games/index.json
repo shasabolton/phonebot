@@ -17,6 +17,13 @@
       "className": "ParrotGame"
     },
     {
+      "id": "joysticks",
+      "name": "Joysticks",
+      "type": "js",
+      "path": "games/joysticks/joysticks.js",
+      "className": "JoysticksGame"
+    },
+    {
       "id": "customMessages",
       "name": "Character games",
       "type": "js",

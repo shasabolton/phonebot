@@ -969,6 +969,16 @@ class Robot {
             this._localGame.start();
             return;
         }
+        if (gameId === "joysticks") {
+            const GameClass = window.JoysticksGame;
+            if (typeof GameClass !== "function") {
+                console.error("JoysticksGame is unavailable. Check games/joysticks/joysticks.js loading.");
+                return;
+            }
+            this._localGame = new GameClass(this);
+            this._localGame.start();
+            return;
+        }
         if (gameId === "customMessages") {
             const GameClass = window.CustomMessagesGame;
             if (typeof GameClass !== "function") {

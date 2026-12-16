@@ -553,6 +553,127 @@
     .robot-dashboard--custom-messages .robot-dashboard-chat-log {
       min-height: 4rem;
     }
+    /* Joysticks: sticks fill the dashboard. Chat and the camera frame stay off. */
+    .robot-dashboard--talking-head.robot-dashboard--joysticks .robot-dashboard-camera,
+    .robot-dashboard--talking-head.robot-dashboard--joysticks .robot-dashboard-chat-host {
+      display: none !important;
+    }
+    .joysticks-board {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 4px 10px 12px;
+      box-sizing: border-box;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .robot-dashboard--talking-head.robot-dashboard--joysticks {
+      container-type: size;
+    }
+    /* Phone sideways, or the dashboard itself wider than it is tall. */
+    @media (orientation: landscape) {
+      .joysticks-board {
+        flex-direction: row;
+        align-items: stretch;
+        gap: 16px;
+        padding-bottom: 8px;
+      }
+    }
+    @container (min-aspect-ratio: 1 / 1) {
+      .joysticks-board {
+        flex-direction: row;
+        align-items: stretch;
+        gap: 16px;
+        padding-bottom: 8px;
+      }
+    }
+    .joysticks-stick {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      touch-action: none;
+    }
+    .joysticks-stick-label {
+      flex: 0 0 auto;
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #fff;
+    }
+    .joysticks-stick-hint {
+      flex: 0 0 auto;
+      margin: 0;
+      font-size: 0.75rem;
+      color: #888;
+    }
+    .joysticks-pad-slot {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      container-type: size;
+      touch-action: none;
+    }
+    .joysticks-pad {
+      position: relative;
+      width: min(100cqw, 100cqh);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 45%, #242424 0%, #141414 72%, #0c0c0c 100%);
+      border: 2px solid #3a3a3a;
+      box-sizing: border-box;
+      touch-action: none;
+      cursor: grab;
+    }
+    .joysticks-pad:active {
+      cursor: grabbing;
+    }
+    .joysticks-pad::before,
+    .joysticks-pad::after {
+      content: "";
+      position: absolute;
+      background: #333;
+      pointer-events: none;
+    }
+    .joysticks-pad::before {
+      left: 16%;
+      right: 16%;
+      top: 50%;
+      height: 2px;
+      transform: translateY(-50%);
+    }
+    .joysticks-pad::after {
+      top: 16%;
+      bottom: 16%;
+      left: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+    }
+    .joysticks-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: #ececec;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      box-sizing: border-box;
+    }
     .custom-messages-overlay {
       position: fixed;
       inset: 0;
@@ -2469,6 +2590,7 @@
     "pid.js",
     "games/simonSays.js",
     "games/parrot/parrot.js",
+    "games/joysticks/joysticks.js",
     "zip.js",
     "games/custom/customMessages.js",
     "playBilling.js",

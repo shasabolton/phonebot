@@ -7,6 +7,6 @@
   "games": [
     { "id": "fortuneTeller", "name": "Fortune Teller" }
   ],
-  "builtInGames": [],
+  "builtInGames": ["joysticks"],
   "homeGame": ""
 }

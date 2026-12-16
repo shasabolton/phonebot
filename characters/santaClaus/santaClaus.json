@@ -20,6 +20,6 @@
       "name": "Wish List"
     }
   ],
-  "builtInGames": [],
+  "builtInGames": ["joysticks"],
   "homeGame": "game:introduction"
 }

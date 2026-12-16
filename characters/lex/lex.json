@@ -18,6 +18,6 @@
     { "id": "simonSaysCustom", "name": "Simon Says" },
     { "id": "promoter", "name": "Promoter" }
   ],
-  "builtInGames": [],
+  "builtInGames": ["joysticks"],
   "homeGame": "game:menuMode"
 }
