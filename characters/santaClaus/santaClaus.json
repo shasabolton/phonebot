@@ -16,6 +16,10 @@
       "name": "Introduction"
     },
     {
+      "id": "chat",
+      "name": "Chat"
+    },
+    {
       "id": "wishList",
       "name": "Wish List"
     }

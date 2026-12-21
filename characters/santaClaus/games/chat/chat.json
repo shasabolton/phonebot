@@ -1,0 +1,25 @@
+{
+  "format": "phonebot.game.v1",
+  "name": "Chat",
+  "messages": [
+    {
+      "id": "chat-open",
+      "kind": "prompt",
+      "trigger": "gameLoad",
+      "loop": "once",
+      "onEnd": "",
+      "delaySec": 0,
+      "constraints": { "face": "any" },
+      "text": "Ask the user what they would like to talk about.",
+      "fileName": "",
+      "sendCamera": false,
+      "clearHistory": true,
+      "audioUrl": "",
+      "audioKey": "",
+      "audioBase64": null,
+      "audioMime": "",
+      "maxWords": 20,
+      "reasoningEffort": "low"
+    }
+  ]
+}

@@ -22,7 +22,8 @@
     },
     {
       "id": "cm-mv3q3h5o-5gbmf1",
-      "trigger": "gameLoad",
+      "trigger": "playerTurn",
+      "turnNumber": 5,
       "loop": "once",
       "onEnd": "end:none",
       "delaySec": 0,
