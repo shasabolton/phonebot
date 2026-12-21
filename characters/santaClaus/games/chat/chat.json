@@ -18,7 +18,7 @@
       "audioKey": "",
       "audioBase64": null,
       "audioMime": "",
-      "maxWords": 20,
+      "maxWords": 30,
       "reasoningEffort": "low"
     }
   ]
