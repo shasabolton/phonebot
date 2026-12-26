@@ -217,7 +217,7 @@ class CustomMessagesGame {
         this._activeGameId = null;
         /** @type {string} */
         this._activeGameName = "";
-        /** Player may record, type, and send to the agent. Off for playback-only games. */
+        /** Player may lean in or hold to talk. Off hides that coaching and ignores those inputs. */
         this._activeGameEnableChat = true;
         /** Editing from the character editor: no triggers run and the game is not selected. */
         this._editOnly = false;
@@ -509,8 +509,9 @@ class CustomMessagesGame {
     }
 
     /**
-     * The active game allows the player to record, type, and send to the agent.
+     * The active game allows the player to lean in or hold to talk.
      * No game selected is plain chat, which stays on. Parrot does not consult this.
+     * Game prompts and the message editor do not use this switch.
      * @returns {boolean}
      */
     static activeGameEnablesChat() {
@@ -1081,6 +1082,7 @@ class CustomMessagesGame {
                                   .map((c) => ({
                                       id: String(c.id || CustomMessagesGame._newGameId()),
                                       name: String(c.name || "").trim() || "Untitled",
+                                      enableChat: CustomMessagesGame._normalizeEnableChat(c.enableChat),
                                       messages: Array.isArray(c.messages) ? c.messages : [],
                                       ...(c.characterId && c.slug
                                           ? { characterId: String(c.characterId), slug: String(c.slug) }

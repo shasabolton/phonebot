@@ -760,36 +760,49 @@ class AgentInterface {
     }
 
     /**
-     * Parrot records without an agent. Every other mode keeps chat unless a Custom game
-     * turned Enable chat off. No game selected is plain chat.
+     * Parrot records without an agent. A playing Custom game can turn player talk off.
+     * The game editor, game prompts, and speech generation stay available either way.
+     * No game selected is plain chat.
      * @returns {boolean}
      */
     _playerChatEnabled() {
         if (this._isParrotMode()) return true;
         if (!this._isConversationMode()) return true;
+        const game = this.robot?._localGame;
+        // Editing does not play the game, so its Enable chat switch must not mute the editor.
+        if (game?._editOnly) return true;
+        if (game?._activeGameId) return game._activeGameEnableChat !== false;
         const Game = window.CustomMessagesGame;
         if (typeof Game?.activeGameEnablesChat !== "function") return true;
         return Game.activeGameEnablesChat();
     }
 
-    /** Custom game is running with Enable chat off: no player path to the agent. */
+    /**
+     * A Custom game is playing with Enable chat off: hide lean-in coaching, and leaning in
+     * or holding the talk button does nothing. Game AI and the message editor are unchanged.
+     */
     _chatSuppressed() {
         return this._isConversationMode() && !this._playerChatEnabled();
     }
 
     /**
-     * Hide the talk button, the coaching line, and the message box when this game has chat off.
-     * The talking waveform stays; Parrot is unchanged.
+     * Enable chat off hides the lean-in and closer lines. The talk control stays, and holding
+     * it does nothing. Thinking, talking, and the waveform still follow the game.
      */
     _syncChatEnabledUi() {
         const suppressed = this._chatSuppressed();
         this._pttOverlayEl?.classList.toggle("sensor-camera-ptt-overlay--no-chat", suppressed);
-        if (this._pttBtnEl) this._pttBtnEl.hidden = suppressed;
-        if (this._pttLabelEl && suppressed) this._pttLabelEl.textContent = "";
+        if (this._pttBtnEl) this._pttBtnEl.hidden = false;
+        if (suppressed && this._pttLabelEl && this._pttState === "idle") {
+            this._pttLabelEl.textContent = "";
+        }
         const composer = this._dashboardChatEl?.querySelector(".robot-dashboard-chat-composer");
-        if (composer) composer.hidden = suppressed;
+        if (composer) composer.hidden = false;
         if (this._dashboardPromptInput) this._dashboardPromptInput.disabled = suppressed;
-        if (this._dashboardMicBtn) this._dashboardMicBtn.hidden = suppressed;
+        if (this._dashboardMicBtn) {
+            this._dashboardMicBtn.hidden = false;
+            if (suppressed) this._dashboardMicBtn.disabled = true;
+        }
         if (this._promptInput) this._promptInput.disabled = suppressed;
         if (this._sendBtn) this._syncSendButtonState();
     }
@@ -2951,7 +2964,8 @@ class AgentInterface {
         };
 
         const suppressChat = this._chatSuppressed();
-        const labelText = suppressChat
+        const idleCoach = phase === "idle" && suppressChat;
+        const labelText = idleCoach
             ? ""
             : String(options.label || options.hint || "").trim() || labels[phase] || labels.idle;
         const disabled =
@@ -2979,13 +2993,13 @@ class AgentInterface {
                 label.firstChild?.textContent === labelText;
             if (label && !alreadyThinking) {
                 label.textContent = "";
-                if (!suppressChat && phase === "listening") {
+                if (!idleCoach && phase === "listening") {
                     const ear = this._createPttEarIcon();
                     ear.classList.add("sensor-camera-ptt-label-ear");
                     label.appendChild(ear);
                 }
-                if (!suppressChat) label.appendChild(document.createTextNode(labelText));
-                if (!suppressChat && phase === "thinking") {
+                if (!idleCoach) label.appendChild(document.createTextNode(labelText));
+                if (!idleCoach && phase === "thinking") {
                     const dots = document.createElement("span");
                     dots.className = "sensor-camera-ptt-dots";
                     dots.setAttribute("aria-hidden", "true");
@@ -5799,7 +5813,8 @@ class AgentInterface {
 
     async _onSend(options = {}) {
         if (!this._promptInput && !this._dashboardPromptInput) return;
-        if (this._chatSuppressed()) return;
+        // Enable chat off stops the player typing. Game prompts and kickoffs still send.
+        if (options.text == null && this._chatSuppressed()) return;
         if (!this._agentEnabled) {
             if (this._statusEl) {
                 this._statusEl.textContent = "Agent is off. Turn the agent on to send.";
